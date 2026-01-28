@@ -1,4 +1,4 @@
-# FORTEX36 - Legal Services Management Platform
+# VAKIL SETU - Legal Services Management Platform
 
 **Team Name:** PSEUDO CODERS
 
