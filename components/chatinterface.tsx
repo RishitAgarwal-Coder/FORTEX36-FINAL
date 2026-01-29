@@ -74,7 +74,6 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ user, caseSummary, oppone
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (newMessage.trim()) {
-      // Explicitly type userMessage as ChatMessage to resolve type incompatibility
       const userMessage: ChatMessage = {
         sender: user.role,
         text: newMessage.trim(),
@@ -86,17 +85,9 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ user, caseSummary, oppone
 
       // Simulate opponent response after a short delay
       setTimeout(() => {
-        let replyText = `(Auto-reply from ${opponentName}): Received your message "${userMessage.text}"! Let me review the case summary and I'll get back to you shortly.`;
-        
-        // Custom auto-reply for LEAD-884
-        if (caseSummary.id === 'LEAD-884') {
-          replyText = `(Auto-reply from ${opponentName}): I have reviewed the summary. Let me get back to you shortly.`;
-        }
-
-        // Explicitly type opponentMessage as ChatMessage to resolve type incompatibility
         const opponentMessage: ChatMessage = {
           sender: user.role === 'client' ? 'lawyer' : 'client',
-          text: replyText,
+          text: `(Auto-reply from ${opponentName}): Received your message "${userMessage.text}"! Let me review the case summary and I'll get back to you shortly.`,
           timestamp: new Date(),
         };
         setMessages((prev) => [...prev, opponentMessage]);
