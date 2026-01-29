@@ -16,7 +16,7 @@ Legal firms struggle with:
 
 ## 💡 Solution
 
-FORTEX36 provides:
+VAKIL SETU provides:
 - Integrated case history and management dashboard
 - AI-powered document analysis using Google Gemini
 - Separate interfaces for lawyers and clients
