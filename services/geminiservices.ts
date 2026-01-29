@@ -6,8 +6,8 @@ export const analyzeContract = async (
   contractText: string,
   policyText: string = ""
 ): Promise<AnalysisResult> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-  
+  const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY || '' });
+
   const prompt = `
     Analyze the following contract text. 
     ${policyText ? `Use this COMPANY POLICY for comparison: ${policyText}` : 'No specific company policy provided. Use general legal best practices.'}
@@ -84,7 +84,7 @@ export const analyzeContract = async (
 };
 
 export const maskPII = (
-  text: string, 
+  text: string,
   settings: PIISettings
 ): { maskedText: string; placeholders: any[] } => {
   let masked = text;
@@ -93,33 +93,33 @@ export const maskPII = (
 
   // Refined Built-in patterns
   const patterns: { type: PIIType; regex: RegExp }[] = [
-    { 
-      type: 'EMAIL', 
-      regex: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g 
+    {
+      type: 'EMAIL',
+      regex: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g
     },
-    { 
-      type: 'PHONE', 
-      regex: /\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g 
+    {
+      type: 'PHONE',
+      regex: /\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g
     },
-    { 
-      type: 'IP', 
-      regex: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g 
+    {
+      type: 'IP',
+      regex: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g
     },
-    { 
-      type: 'AMOUNT', 
-      regex: /(?:\$|£|€|¥|₹)\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?/g 
+    {
+      type: 'AMOUNT',
+      regex: /(?:\$|£|€|¥|₹)\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?/g
     },
-    { 
-      type: 'DATE', 
-      regex: /\b(?:\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})|(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s\d{1,2},?\s\d{4})\b/gi 
+    {
+      type: 'DATE',
+      regex: /\b(?:\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})|(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s\d{1,2},?\s\d{4})\b/gi
     },
-    { 
-      type: 'ADDRESS', 
-      regex: /\b\d{1,5}\s(?:[A-Z][a-z]+\s?)+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Circle|Cir|Square|Sq)\b/g 
+    {
+      type: 'ADDRESS',
+      regex: /\b\d{1,5}\s(?:[A-Z][a-z]+\s?)+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Circle|Cir|Square|Sq)\b/g
     },
-    { 
-      type: 'NAME', 
-      regex: /\b[A-Z][a-z]+\s[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\b/g 
+    {
+      type: 'NAME',
+      regex: /\b[A-Z][a-z]+\s[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\b/g
     }
   ];
 
@@ -129,7 +129,7 @@ export const maskPII = (
       masked = masked.replace(p.regex, (match) => {
         // Prevent re-masking already masked content
         if (match.startsWith('[') && match.endsWith(']')) return match;
-        
+
         const placeholder = `[${p.type}_${count++}]`;
         placeholders.push({ original: match, mask: placeholder, type: p.type });
         return placeholder;
@@ -143,7 +143,7 @@ export const maskPII = (
       const customRegex = new RegExp(cp.pattern, 'g');
       masked = masked.replace(customRegex, (match) => {
         if (match.startsWith('[') && match.endsWith(']')) return match;
-        
+
         const placeholder = `[CUSTOM_${count++}]`;
         placeholders.push({ original: match, mask: placeholder, type: 'CUSTOM' });
         return placeholder;
