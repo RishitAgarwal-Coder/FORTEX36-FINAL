@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { CalendarEvent } from '../types';
-import { ChevronLeft, ChevronRight, Gavel, Palmtree, MapPin, Calendar as CalendarIcon, Info, X, Clock, RefreshCw, Check, Link } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Gavel, Palmtree, MapPin, Calendar as CalendarIcon, Info, X, Clock, RefreshCw, Check, Link, Sun } from 'lucide-react';
 
 interface CourtCalendarProps {
   theme: 'light' | 'dark';
@@ -231,7 +231,7 @@ const CourtCalendar: React.FC<CourtCalendarProps> = ({ theme }) => {
               <div 
                 key={d} 
                 onClick={() => setSelectedDay(d)}
-                className={`relative p-1 h-14 border rounded-xl flex flex-col items-center justify-center transition-all group cursor-pointer overflow-hidden ${
+                className={`relative p-1 h-16 border rounded-xl flex flex-col items-center justify-between transition-all group cursor-pointer overflow-hidden ${
                   isToday ? (isDark ? 'bg-blue-600 border-blue-500 text-white z-10 scale-105 shadow-xl' : 'bg-slate-900 border-slate-800 text-white z-10 scale-105 shadow-2xl') : 
                   isSelected ? (isDark ? 'bg-indigo-500/20 border-indigo-500' : 'bg-indigo-50 border-indigo-400 shadow-inner') :
                   hasHearing ? (isDark ? 'bg-red-500/10 border-red-500/30 hover:bg-red-500/20' : 'bg-red-50 border-red-200 shadow-sm hover:bg-red-100/50') :
@@ -239,14 +239,22 @@ const CourtCalendar: React.FC<CourtCalendarProps> = ({ theme }) => {
                   (isDark ? 'bg-slate-800/30 border-slate-700/50 hover:bg-slate-800' : 'bg-slate-50/50 border-slate-100 hover:bg-slate-100/50')
                 }`}
               >
-                <span className={`text-xs font-black mb-1 ${isToday || isSelected ? 'text-white' : (isDark ? 'text-slate-400' : 'text-slate-600')}`}>
+                <span className={`text-xs font-black mt-1 ${isToday || isSelected ? 'text-white' : (isDark ? 'text-slate-400' : 'text-slate-600')}`}>
                   {d}
                 </span>
                 
-                {/* Visual Indicators */}
-                <div className="flex gap-1">
-                  {hasHearing && <div className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-sm" />}
-                  {hasHoliday && <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-sm" />}
+                {/* Visual Indicators: Icons instead of dots */}
+                <div className="flex gap-1 mb-1">
+                  {hasHearing && (
+                    <div title="Hearing" className="p-0.5 rounded bg-red-500 text-white shadow-sm">
+                      <Gavel className="w-3 h-3" />
+                    </div>
+                  )}
+                  {hasHoliday && (
+                    <div title="Holiday" className="p-0.5 rounded bg-amber-500 text-white shadow-sm">
+                      <Palmtree className="w-3 h-3" />
+                    </div>
+                  )}
                 </div>
 
                 {/* Accent lines for clear separation */}
