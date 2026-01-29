@@ -43,6 +43,8 @@ export interface User {
   name: string;
   role: UserRole;
   email: string;
+  specialization?: string; // Optional for lawyers
+  experience?: number; // Optional for lawyers
 }
 
 export interface ChatMessage {

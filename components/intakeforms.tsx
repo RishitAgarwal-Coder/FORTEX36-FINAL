@@ -9,6 +9,7 @@ interface IntakeFormProps {
 
 const IntakeForm: React.FC<IntakeFormProps> = ({ onSubmit, isLoading, error }) => {
   const [description, setDescription] = useState('');
+  // Fix: Initialize useState with null directly, not the variable itself.
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -70,7 +71,7 @@ const IntakeForm: React.FC<IntakeFormProps> = ({ onSubmit, isLoading, error }) =
                 {selectedFile ? selectedFile.name : "Upload FIR / Document"}
              </button>
              {/* Mic button placeholder - functional in a real app */}
-             <button type="button" className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Voice Input (Coming Soon)">
+             <button type="button" className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Voice Input (Coming Soon)" disabled>
                 <Mic className="w-5 h-5" />
              </button>
            </div>

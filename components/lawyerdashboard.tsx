@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, TrendingUp, Users, Clock, FileText, ChevronLeft, ChevronRight, Gavel, Sun, CalendarOff, Link } from 'lucide-react';
+import { Briefcase, TrendingUp, Users, Clock, FileText, ChevronLeft, ChevronRight, Gavel, Sun, CalendarOff, Link, Loader2, CheckCircle, XCircle } from 'lucide-react'; // Added Loader2, CheckCircle, XCircle
 import { AnalysisData, User } from '../types'; // Import User type
 import ChatInterface from './ChatInterface'; // Import the new ChatInterface
 
@@ -90,13 +90,40 @@ const eventTheme: { [key: string]: { icon: React.ReactNode, color: string, textC
 
 const Calendar: React.FC = () => {
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [isSyncingCalendar, setIsSyncingCalendar] = useState(false);
+    const [calendarSyncStatus, setCalendarSyncStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
     const changeMonth = (delta: number) => {
         setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
     };
 
-    const handleSyncCalendar = () => {
-        alert("Calendar sync initiated! Check your external calendar (e.g., Google Calendar) for updates from Vakil Setu.");
+    const handleSyncCalendar = async () => {
+        setIsSyncingCalendar(true);
+        setCalendarSyncStatus('idle');
+        
+        // This is a placeholder for actual Google Calendar API integration.
+        // A real integration would involve:
+        // 1. Google OAuth2.0 for user authentication and authorization.
+        // 2. Using the Google Calendar API to fetch/push events.
+        // The following alert informs the user about this.
+        alert('To sync with external calendars like Google Calendar, you would typically authorize Vakil Setu through Google OAuth to access your calendar. This would require specific Google Cloud API keys enabled for the Calendar API.');
+        
+        // Removed `window.aistudio.hasSelectedApiKey()` and `window.aistudio.openSelectKey()`
+        // as they are specific to the AI Studio platform's API key management
+        // and are causing the "aistudio.google.com refused to connect" error in standalone environments.
+
+        setTimeout(() => {
+            const success = Math.random() > 0.3; // Simulate 70% chance of success
+            if (success) {
+                setCalendarSyncStatus('success');
+                // Removed alert("Calendar synced successfully! Please check your Google Calendar.");
+            } else {
+                setCalendarSyncStatus('error');
+                // Removed alert("Calendar sync failed. Please try again later or ensure permissions are granted.");
+            }
+            setIsSyncingCalendar(false);
+            setTimeout(() => setCalendarSyncStatus('idle'), 3000); // Clear status after 3 seconds
+        }, 2000); // Simulate 2 seconds loading
     };
 
     const year = currentDate.getFullYear();
@@ -122,16 +149,29 @@ const Calendar: React.FC = () => {
                 <div className="flex items-center space-x-2">
                     <button 
                         onClick={handleSyncCalendar} 
-                        className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 transition-colors" 
-                        title="Sync with external calendar"
+                        className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 transition-colors flex items-center justify-center" 
+                        title="Sync with external calendar (e.g., Google Calendar)"
+                        disabled={isSyncingCalendar}
                     >
-                        <Link className="w-4 h-4" />
+                        {isSyncingCalendar ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link className="w-4 h-4" />}
                     </button>
                     <div className="h-4 w-px bg-slate-200"></div>
                     <button onClick={() => changeMonth(-1)} className="p-1 rounded-full hover:bg-slate-100 text-slate-500"><ChevronLeft className="w-5 h-5" /></button>
                     <button onClick={() => changeMonth(1)} className="p-1 rounded-full hover:bg-slate-100 text-slate-500"><ChevronRight className="w-5 h-5" /></button>
                 </div>
             </div>
+
+            {calendarSyncStatus !== 'idle' && (
+                <div className={`flex items-center justify-center px-3 py-1.5 rounded-full text-xs font-medium mb-4 ${
+                    calendarSyncStatus === 'success' ? 'bg-green-100/75 text-green-700' : 'bg-red-100/75 text-red-700'
+                }`}>
+                    {calendarSyncStatus === 'success' ? (
+                        <><CheckCircle className="w-3 h-3 mr-2" /> Sync successful!</>
+                    ) : (
+                        <><XCircle className="w-3 h-3 mr-2" /> Sync failed!</>
+                    )}
+                </div>
+            )}
 
             <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-500 font-semibold">
                 {daysOfWeek.map(day => <div key={day} className="py-2">{day}</div>)}
@@ -236,8 +276,7 @@ const LawyerDashboard: React.FC<LawyerDashboardProps> = ({ user }) => {
   const handleAcceptCase = (lead: { id: string, data: AnalysisData }) => {
     // For simplicity, we'll use a generic client name. In a real app, this would come from the lead data.
     setChatClientName(`Client for ${lead.id}`); 
-    // Pass the lead ID along with the case summary
-    setChatCaseSummary({ ...lead.data, id: lead.id });
+    setChatCaseSummary(lead.data);
     setIsChatActive(true);
   };
 
