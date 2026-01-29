@@ -1,7 +1,5 @@
 {
-  "name": "Vakil Setu",
-  "description": "A non-profit legal aid platform connecting citizens with lawyers instantly using AI-driven triage and matching.",
-  "requestFramePermissions": [
-    "microphone"
-  ]
+  "name": "Vakil SETU - Intelligent Contract Review",
+  "description": "A professional-grade decision support tool for legal professionals that detects risks, checks playbook compliance, and automates contract summarization with integrated PII redaction.",
+  "requestFramePermissions": []
 }

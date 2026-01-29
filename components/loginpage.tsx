@@ -1,150 +1,173 @@
+
 import React, { useState } from 'react';
+import { ShieldCheck, Mail, Lock, Loader2, ArrowRight, Sun, Moon, Briefcase, User } from 'lucide-react';
 import { UserRole } from '../types';
-import { Scale, ArrowRight, ShieldCheck, User, Lock, Briefcase, Mail } from 'lucide-react';
 
 interface LoginPageProps {
-  onLogin: (role: UserRole, name: string) => void;
+  onLogin: (role: UserRole) => void;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
 }
 
-const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
-  const [activeTab, setActiveTab] = useState<UserRole>('client');
+const LoginPage: React.FC<LoginPageProps> = ({ onLogin, theme, toggleTheme }) => {
+  const [step, setStep] = useState<'role' | 'credentials'>('role');
+  const [selectedRole, setSelectedRole] = useState<UserRole>('lawyer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const isDark = theme === 'dark';
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleRoleSelect = (role: UserRole) => {
+    setSelectedRole(role);
+    setStep('credentials');
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate network delay
+    // Simulate authentication delay for premium feel
     setTimeout(() => {
-      const name = activeTab === 'client' ? "Rohan Das" : "Adv. Vikram Malhotra";
-      onLogin(activeTab, name);
+      onLogin(selectedRole);
       setIsLoading(false);
-    }, 1000);
+    }, 1500);
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[700px]">
-        
-        {/* Left Panel - Brand */}
-        <div className="md:w-[45%] bg-[#1A3C34] relative p-12 flex flex-col justify-between text-white overflow-hidden">
-           <div className="absolute inset-0 bg-[url('https://source.unsplash.com/random/800x1200/?law,court')] bg-cover bg-center opacity-10 mix-blend-luminosity"></div>
-           <div className="relative z-10">
-              <div className="flex items-center mb-12">
-                 <Scale className="h-9 w-9 text-amber-400 mr-3" />
-                 <span className="font-bold text-2xl tracking-tight font-montserrat">Vakil Setu</span>
-              </div>
-              <h1 className="text-5xl md:text-6xl font-bold leading-tight mb-6 font-montserrat">
-                Justice,<br/> <span className="text-amber-400">Simplified.</span>
-              </h1>
-              <p className="text-lg text-slate-200 max-w-md leading-relaxed">
-                Connect with top legal experts instantly using our AI-driven triage system. Secure, private, and efficient.
-              </p>
-           </div>
-           
-           <div className="relative z-10 space-y-4">
-              <div className="flex items-center space-x-3 text-slate-200">
-                 <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm">
-                    <ShieldCheck className="w-5 h-5 text-amber-400" />
-                 </div>
-                 <span className="text-sm font-medium">Verified Professionals</span>
-              </div>
-              <div className="flex items-center space-x-3 text-slate-200">
-                 <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm">
-                    <User className="w-5 h-5 text-amber-400" />
-                 </div>
-                 <span className="text-sm font-medium">10,000+ Citizens Helped</span>
-              </div>
-           </div>
+    <div className={`min-h-screen flex items-center justify-center p-6 transition-colors duration-500 ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-[#F1F5F9] text-slate-900'}`}>
+      {/* Background Decorative Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className={`absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] opacity-20 ${isDark ? 'bg-blue-600' : 'bg-blue-400'}`}></div>
+        <div className={`absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full blur-[120px] opacity-20 ${isDark ? 'bg-indigo-600' : 'bg-indigo-400'}`}></div>
+      </div>
+
+      <div className="w-full max-w-[480px] relative z-10">
+        <div className="flex justify-center mb-10">
+          <div className="relative group">
+            <div className="absolute -inset-2 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-30 group-hover:opacity-60 transition duration-1000"></div>
+            <div className={`relative p-4 rounded-2xl border shadow-2xl transition-colors duration-300 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
+              <ShieldCheck className="w-10 h-10 text-blue-600" />
+            </div>
+          </div>
         </div>
 
-        {/* Right Panel - Form */}
-        <div className="md:w-[55%] p-12 flex flex-col justify-center bg-white">
-           <div className="bg-slate-100 p-1 rounded-xl inline-flex w-full mb-10">
-              <button 
-                onClick={() => setActiveTab('client')}
-                className={`flex-1 py-3.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center ${activeTab === 'client' ? 'bg-white text-slate-900 shadow-md' : 'text-slate-500 hover:bg-slate-200/50'}`}
-              >
-                <User className="w-4 h-4 mr-2" />
-                Citizen Login
-              </button>
-              <button 
-                onClick={() => setActiveTab('lawyer')}
-                className={`flex-1 py-3.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center ${activeTab === 'lawyer' ? 'bg-white text-slate-900 shadow-md' : 'text-slate-500 hover:bg-slate-200/50'}`}
-              >
-                <Briefcase className="w-4 h-4 mr-2" />
-                Lawyer Login
-              </button>
-           </div>
+        <div className={`rounded-[2.5rem] border p-10 shadow-[0_20px_50px_rgba(0,0,0,0.1)] backdrop-blur-xl transition-all duration-500 ${isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white/80 border-slate-200'}`}>
+          <div className="text-center mb-10">
+            <h1 className="text-3xl font-black tracking-tight mb-2">Vakil SETU</h1>
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-500">Legal Intelligence Terminal</p>
+          </div>
 
-           <div className="mb-8">
-              <h2 className="text-3xl font-bold text-slate-900 mb-2 font-montserrat">
-                {activeTab === 'client' ? 'Welcome Back' : 'Lawyer Portal'}
-              </h2>
-              <p className="text-slate-500">
-                 {activeTab === 'client' 
-                    ? 'Enter your details to access your case dashboard.' 
-                    : 'Log in to view new leads and manage your cases.'}
-              </p>
-           </div>
+          {step === 'role' ? (
+             <div className="space-y-4 animate-in fade-in slide-in-from-right-4">
+                <p className={`text-center text-xs font-bold uppercase tracking-widest mb-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Select Your Profile</p>
+                
+                <button 
+                  onClick={() => handleRoleSelect('client')}
+                  className={`w-full p-6 rounded-2xl border flex items-center gap-6 transition-all hover:scale-[1.02] group ${isDark ? 'bg-slate-800/50 border-slate-700 hover:bg-slate-800 hover:border-blue-500/50' : 'bg-slate-50 border-slate-200 hover:bg-white hover:border-blue-500/50'}`}
+                >
+                  <div className={`p-4 rounded-xl ${isDark ? 'bg-slate-900 text-blue-400' : 'bg-white text-blue-600 shadow-sm'}`}>
+                    <User className="w-6 h-6" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className={`text-sm font-black uppercase tracking-wide ${isDark ? 'text-white' : 'text-slate-900'}`}>Client Login</h3>
+                    <p className="text-[11px] text-slate-500 font-medium">Find lawyers, upload cases & get analysis</p>
+                  </div>
+                  <ArrowRight className="w-5 h-5 ml-auto text-slate-500 group-hover:text-blue-500 transition-colors" />
+                </button>
 
-           <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                 <label className="block text-sm font-medium text-slate-700 mb-2">Email Address</label>
-                 <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                       <Mail className="h-5 w-5 text-slate-400" />
-                    </div>
-                    <input 
-                        type="email" 
-                        required
-                        className="block w-full pl-12 pr-3 py-3.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 text-sm"
-                        placeholder="you@example.com" 
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
-                 </div>
-              </div>
+                <button 
+                  onClick={() => handleRoleSelect('lawyer')}
+                  className={`w-full p-6 rounded-2xl border flex items-center gap-6 transition-all hover:scale-[1.02] group ${isDark ? 'bg-slate-800/50 border-slate-700 hover:bg-slate-800 hover:border-indigo-500/50' : 'bg-slate-50 border-slate-200 hover:bg-white hover:border-indigo-500/50'}`}
+                >
+                  <div className={`p-4 rounded-xl ${isDark ? 'bg-slate-900 text-indigo-400' : 'bg-white text-indigo-600 shadow-sm'}`}>
+                    <Briefcase className="w-6 h-6" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className={`text-sm font-black uppercase tracking-wide ${isDark ? 'text-white' : 'text-slate-900'}`}>Advocate Login</h3>
+                    <p className="text-[11px] text-slate-500 font-medium">Drafting, Case Law, & Registry Management</p>
+                  </div>
+                  <ArrowRight className="w-5 h-5 ml-auto text-slate-500 group-hover:text-indigo-500 transition-colors" />
+                </button>
+             </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-6 animate-in fade-in slide-in-from-right-4">
+              <button 
+                type="button" 
+                onClick={() => setStep('role')}
+                className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-500 mb-2 flex items-center gap-1"
+              >
+                ← Change Role
+              </button>
               
-              <div>
-                 <label className="block text-sm font-medium text-slate-700 mb-2">Password</label>
-                 <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                       <Lock className="h-5 w-5 text-slate-400" />
-                    </div>
-                    <input 
-                        type="password" 
-                        required
-                        className="block w-full pl-12 pr-3 py-3.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 text-sm"
-                        placeholder="••••••••" 
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
-                 </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">
+                  {selectedRole === 'client' ? 'Email Address' : 'Workstation Access'}
+                </label>
+                <div className="relative group">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                  <input 
+                    type="email" 
+                    required
+                    placeholder={selectedRole === 'client' ? "you@example.com" : "advocate@firm.com"}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={`w-full pl-11 pr-4 py-4 rounded-2xl border text-sm font-medium transition-all outline-none ${isDark ? 'bg-slate-950/50 border-slate-800 focus:border-blue-500/50 focus:bg-slate-950' : 'bg-slate-50 border-slate-100 focus:border-blue-500/50 focus:bg-white'}`}
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center justify-between text-sm">
-                 <label className="flex items-center text-slate-600">
-                    <input type="checkbox" className="h-4 w-4 mr-2 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-                    Remember me
-                 </label>
-                 <a href="#" className="text-blue-600 hover:text-blue-700 font-medium">Forgot Password?</a>
+              <div className="space-y-2">
+                <div className="flex justify-between items-center px-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Secure Key</label>
+                  <button type="button" className="text-[9px] font-black text-blue-500 hover:underline uppercase">Reset</button>
+                </div>
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                  <input 
+                    type="password" 
+                    required
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`w-full pl-11 pr-4 py-4 rounded-2xl border text-sm font-medium transition-all outline-none ${isDark ? 'bg-slate-950/50 border-slate-800 focus:border-blue-500/50 focus:bg-slate-950' : 'bg-slate-50 border-slate-100 focus:border-blue-500/50 focus:bg-white'}`}
+                  />
+                </div>
               </div>
 
               <button 
                 type="submit" 
                 disabled={isLoading}
-                className="w-full bg-[#0D1B2A] hover:bg-slate-800 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center disabled:bg-slate-400"
+                className={`w-full relative group overflow-hidden px-8 py-4 rounded-2xl font-black text-[11px] uppercase tracking-[0.2em] transition-all active:scale-95 disabled:opacity-70 ${isDark ? 'bg-blue-600 text-white hover:bg-blue-500 shadow-blue-900/20' : 'bg-slate-900 text-white hover:bg-black shadow-slate-900/20 shadow-xl'}`}
               >
-                {isLoading ? 'Signing in...' : 'Sign In'}
-                {!isLoading && <ArrowRight className="ml-2 w-5 h-5" />}
+                <span className={`flex items-center justify-center gap-3 transition-all ${isLoading ? 'opacity-0 scale-90' : 'opacity-100'}`}>
+                  {selectedRole === 'client' ? 'Access Client Portal' : 'Initialize Terminal'} <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+                {isLoading && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  </div>
+                )}
               </button>
-           </form>
+            </form>
+          )}
 
-           <p className="mt-8 text-center text-sm text-slate-500">
-              Don't have an account? <a href="#" className="text-blue-600 font-semibold hover:underline">Sign up for free</a>
-           </p>
+          <div className="mt-8 flex items-center justify-center gap-6">
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Secured by Vakil SETU</span>
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+          </div>
+        </div>
+
+        <div className="mt-8 flex items-center justify-between px-4">
+           <button 
+             onClick={toggleTheme}
+             className={`p-3 rounded-xl border transition-all hover:scale-105 active:scale-95 ${isDark ? 'bg-slate-900 border-slate-800 text-amber-400' : 'bg-white border-slate-200 text-indigo-600 shadow-sm'}`}
+           >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <div className="flex items-center gap-4">
+            <span className="text-[10px] font-bold text-slate-500 uppercase">Version 3.5.0</span>
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+          </div>
         </div>
       </div>
     </div>

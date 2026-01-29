@@ -1,127 +1,167 @@
-import { GoogleGenAI, Type, Schema } from "@google/genai";
-import { ApiResponse } from "../types";
+import { GoogleGenAI, Type } from "@google/genai";
+import { SYSTEM_PROMPT } from "../constants";
+import { AnalysisResult, RiskLevel, IssueType, PIISettings, PIIType } from "../types";
 
-const SYSTEM_INSTRUCTION = `
-You are the core AI Engine for "Vakil Setu," a non-profit legal aid platform designed to connect citizens with lawyers instantly.
-
-Your goal is to analyze raw input (Legal Documents, FIRs, or User Descriptions) and output a structured JSON response.
-
-### RESPONSIBILITIES:
-
-1.  **DOMAIN CLASSIFICATION:**
-    * Categorize into: [Criminal, Civil, Family, Corporate, Cyber Crime, Property/Real Estate, Consumer Protection, Traffic/Challan, Labour/Employment, Constitutional, Unknown].
-
-2.  **URGENCY TRIAGE:**
-    * **HIGH:** Arrest, Bail, Custody, FIR, Police Station, Physical Violence, Domestic Abuse, Immediate Threat, "24 hours".
-    * **MEDIUM:** Court Summons, Legal Notice, Filing deadlines, Divorce, Cheating/Fraud.
-    * **LOW:** Documentation, Will drafting, Property registration, General advice, hypothetical.
-
-3.  **JURISDICTION EXTRACTION:**
-    * Extract: City, District, Police Station or Court Name.
-
-4.  **PRIVACY-FIRST SUMMARIZATION:**
-    * "Public Brief" for lawyers (< 30 words).
-    * **CRITICAL:** NO names, phone numbers, or IDs. Use generic terms (The Complainant, The Accused).
-`;
-
-const responseSchema: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    status: { type: Type.STRING },
-    data: {
-      type: Type.OBJECT,
-      properties: {
-        is_legal_issue: { type: Type.BOOLEAN },
-        domain: { type: Type.STRING },
-        urgency: {
-          type: Type.OBJECT,
-          properties: {
-            level: { type: Type.STRING, enum: ["HIGH", "MEDIUM", "LOW"] },
-            color_code: { type: Type.STRING, enum: ["RED", "YELLOW", "GREEN"] },
-            reason: { type: Type.STRING },
-          },
-          required: ["level", "color_code", "reason"],
-        },
-        location_context: {
-          type: Type.OBJECT,
-          properties: {
-            detected_city: { type: Type.STRING, nullable: true },
-            detected_court_or_station: { type: Type.STRING, nullable: true },
-            state: { type: Type.STRING, nullable: true },
-          },
-          required: [],
-        },
-        anonymized_summary: { type: Type.STRING },
-        relevant_sections: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-        },
-        suggested_tags: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-        },
-      },
-      required: [
-        "is_legal_issue",
-        "domain",
-        "urgency",
-        "location_context",
-        "anonymized_summary",
-        "relevant_sections",
-        "suggested_tags",
-      ],
-    },
-  },
-  required: ["status", "data"],
-};
-
-export const analyzeLegalCase = async (
-  text: string,
-  imageBase64?: string,
-  mimeType?: string
-): Promise<ApiResponse> => {
-  const apiKey = process.env.API_KEY;
-  if (!apiKey) {
-    throw new Error("API Key not found");
-  }
-
-  const ai = new GoogleGenAI({ apiKey });
-
-  const parts: any[] = [];
+export const analyzeContract = async (
+  contractText: string,
+  policyText: string = ""
+): Promise<AnalysisResult> => {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
   
-  if (imageBase64 && mimeType) {
-    parts.push({
-        inlineData: {
-            data: imageBase64,
-            mimeType: mimeType
-        }
-    });
-  }
+  const prompt = `
+    Analyze the following contract text. 
+    ${policyText ? `Use this COMPANY POLICY for comparison: ${policyText}` : 'No specific company policy provided. Use general legal best practices.'}
+    
+    TASK:
+    1. Identify critical risks and policy deviations.
+    2. Map all standard important clauses (Confidentiality, Intellectual Property, Termination, Force Majeure, etc.) and explain their legal meaning in plain language for a non-lawyer.
+    
+    CONTRACT TEXT:
+    ${contractText}
+  `;
 
-  parts.push({ text: text });
+  const response = await ai.models.generateContent({
+    model: "gemini-3-pro-preview",
+    contents: prompt,
+    config: {
+      systemInstruction: SYSTEM_PROMPT,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          summary: {
+            type: Type.OBJECT,
+            properties: {
+              overview: { type: Type.STRING },
+              key_parties: { type: Type.ARRAY, items: { type: Type.STRING } },
+              effective_date: { type: Type.STRING },
+              termination_clause_summary: { type: Type.STRING },
+              liability_summary: { type: Type.STRING },
+            },
+            required: ["overview", "key_parties", "termination_clause_summary", "liability_summary"]
+          },
+          risks: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                clause_text: { type: Type.STRING },
+                risk_level: { type: Type.STRING, enum: Object.values(RiskLevel) },
+                issue_type: { type: Type.STRING, enum: Object.values(IssueType) },
+                explanation: { type: Type.STRING },
+                policy_reference: { type: Type.STRING },
+                suggested_edit: { type: Type.STRING },
+                source_location: { type: Type.STRING }
+              },
+              required: ["clause_text", "risk_level", "issue_type", "explanation", "suggested_edit", "source_location"]
+            }
+          },
+          important_clauses: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                clause_text: { type: Type.STRING },
+                meaning: { type: Type.STRING },
+                category: { type: Type.STRING }
+              },
+              required: ["title", "clause_text", "meaning", "category"]
+            }
+          }
+        },
+        required: ["summary", "risks", "important_clauses"]
+      }
+    }
+  });
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-flash-latest",
-      contents: {
-        parts: parts,
-      },
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: "application/json",
-        responseSchema: responseSchema,
-        temperature: 0.2, // Low temperature for deterministic classification
-      },
-    });
-
-    const resultText = response.text;
-    if (!resultText) {
-      throw new Error("No response from AI");
-    }
-
-    return JSON.parse(resultText) as ApiResponse;
-  } catch (error) {
-    console.error("Gemini Analysis Error:", error);
-    throw error;
+    return JSON.parse(response.text);
+  } catch (e) {
+    console.error("Failed to parse AI response", e);
+    throw new Error("Analysis failed to produce structured data.");
   }
+};
+
+export const maskPII = (
+  text: string, 
+  settings: PIISettings
+): { maskedText: string; placeholders: any[] } => {
+  let masked = text;
+  const placeholders: any[] = [];
+  let count = 1;
+
+  // Refined Built-in patterns
+  const patterns: { type: PIIType; regex: RegExp }[] = [
+    { 
+      type: 'EMAIL', 
+      regex: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g 
+    },
+    { 
+      type: 'PHONE', 
+      regex: /\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g 
+    },
+    { 
+      type: 'IP', 
+      regex: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g 
+    },
+    { 
+      type: 'AMOUNT', 
+      regex: /(?:\$|£|€|¥|₹)\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?/g 
+    },
+    { 
+      type: 'DATE', 
+      regex: /\b(?:\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})|(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s\d{1,2},?\s\d{4})\b/gi 
+    },
+    { 
+      type: 'ADDRESS', 
+      regex: /\b\d{1,5}\s(?:[A-Z][a-z]+\s?)+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Circle|Cir|Square|Sq)\b/g 
+    },
+    { 
+      type: 'NAME', 
+      regex: /\b[A-Z][a-z]+\s[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\b/g 
+    }
+  ];
+
+  // Apply enabled built-in patterns
+  patterns.forEach(p => {
+    if (settings.enabledTypes[p.type]) {
+      masked = masked.replace(p.regex, (match) => {
+        // Prevent re-masking already masked content
+        if (match.startsWith('[') && match.endsWith(']')) return match;
+        
+        const placeholder = `[${p.type}_${count++}]`;
+        placeholders.push({ original: match, mask: placeholder, type: p.type });
+        return placeholder;
+      });
+    }
+  });
+
+  // Apply active custom patterns
+  settings.customPatterns.filter(cp => cp.active).forEach(cp => {
+    try {
+      const customRegex = new RegExp(cp.pattern, 'g');
+      masked = masked.replace(customRegex, (match) => {
+        if (match.startsWith('[') && match.endsWith(']')) return match;
+        
+        const placeholder = `[CUSTOM_${count++}]`;
+        placeholders.push({ original: match, mask: placeholder, type: 'CUSTOM' });
+        return placeholder;
+      });
+    } catch (e) {
+      console.warn(`Invalid custom regex pattern: ${cp.pattern}`);
+    }
+  });
+
+  return { maskedText: masked, placeholders };
+};
+
+export const unmaskText = (text: string, placeholders: any[]): string => {
+  let result = text;
+  // Sort by length descending to avoid partial replacements of overlapping masks
+  const sortedPlaceholders = [...placeholders].sort((a, b) => b.mask.length - a.mask.length);
+  sortedPlaceholders.forEach(p => {
+    result = result.split(p.mask).join(p.original);
+  });
+  return result;
 };

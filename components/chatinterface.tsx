@@ -1,245 +1,143 @@
+
 import React, { useState, useEffect, useRef } from 'react';
-import { AnalysisData, User, ChatMessage, UserRole } from '../types';
-import {
-  ArrowLeft,
-  Gavel,
-  AlertTriangle,
-  BookOpen,
-  MapPin,
-  Tag,
-  Send,
-  User as UserIcon,
-  Briefcase as BriefcaseIcon,
-  MessageSquareMore, // New icon for notification
-} from 'lucide-react';
+import { Send, Paperclip, X, FileText, Check, Clock } from 'lucide-react';
+import { ChatMessage, LawyerProfile, UserRole } from '../types';
 
 interface ChatInterfaceProps {
-  user: User;
-  caseSummary: AnalysisData;
-  opponentName: string;
-  onEndChat: () => void;
+  theme: 'light' | 'dark';
+  recipient: LawyerProfile;
+  currentUserRole: UserRole;
+  onClose: () => void;
 }
 
-const ChatInterface: React.FC<ChatInterfaceProps> = ({ user, caseSummary, opponentName, onEndChat }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [newMessage, setNewMessage] = useState('');
-  const [hasNewMessages, setHasNewMessages] = useState(false); // New state for notifications
-  const chatMessagesRef = useRef<HTMLDivElement>(null);
+const ChatInterface: React.FC<ChatInterfaceProps> = ({ theme, recipient, currentUserRole, onClose }) => {
+  const isDark = theme === 'dark';
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: '1',
+      senderId: 'lawyer_1',
+      senderName: recipient.name,
+      text: `Hello, I've reviewed the automated summary of your case. Can you please upload the previous hearing order?`,
+      timestamp: new Date(Date.now() - 1000 * 60 * 60)
+    }
+  ]);
+  const [inputText, setInputText] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const { urgency, location_context, domain, anonymized_summary, relevant_sections, suggested_tags } = caseSummary;
-
-  const urgencyColors = {
-    RED: 'bg-red-100 text-red-800 border-red-200',
-    YELLOW: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-    GREEN: 'bg-green-100 text-green-800 border-green-200',
-  };
-  const urgencyBadge = urgencyColors[urgency.color_code] || urgencyColors.GREEN;
-
-  // Helper function to scroll to the bottom of the chat
   const scrollToBottom = () => {
-    if (chatMessagesRef.current) {
-      chatMessagesRef.current.scrollTop = chatMessagesRef.current.scrollHeight;
-      setHasNewMessages(false); // Clear notification once scrolled to bottom
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(scrollToBottom, [messages]);
+
+  const handleSend = () => {
+    if (!inputText.trim()) return;
+
+    const newMessage: ChatMessage = {
+      id: Date.now().toString(),
+      senderId: 'current_user',
+      senderName: 'You',
+      text: inputText,
+      timestamp: new Date()
+    };
+
+    setMessages(prev => [...prev, newMessage]);
+    setInputText('');
+
+    // Simulate lawyer response
+    if (currentUserRole === 'client') {
+       setTimeout(() => {
+          setMessages(prev => [...prev, {
+             id: (Date.now() + 1).toString(),
+             senderId: 'lawyer_1',
+             senderName: recipient.name,
+             text: "Received. I will examine the clause violations you mentioned.",
+             timestamp: new Date()
+          }]);
+       }, 2000);
     }
   };
 
-  // Effect to scroll to bottom when messages are added, or set notification
-  useEffect(() => {
-    if (chatMessagesRef.current) {
-      const { scrollTop, scrollHeight, clientHeight } = chatMessagesRef.current;
-      // If user is near bottom (within 50px), scroll to ensure new messages are visible
-      if (scrollHeight - scrollTop <= clientHeight + 50) { 
-        scrollToBottom();
-      }
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
     }
-  }, [messages]); // Re-run when messages change
-
-  // Effect to set up and clean up scroll listener
-  useEffect(() => {
-    const chatElement = chatMessagesRef.current;
-    if (chatElement) {
-      const handleScroll = () => {
-        const { scrollTop, scrollHeight, clientHeight } = chatElement;
-        // If user manually scrolls to the very bottom, clear new message notification
-        if (scrollHeight - scrollTop <= clientHeight + 1) { // Adding small tolerance for floating point
-          setHasNewMessages(false);
-        }
-      };
-
-      chatElement.addEventListener('scroll', handleScroll);
-      return () => chatElement.removeEventListener('scroll', handleScroll);
-    }
-  }, []); // Only set up listener once
-
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newMessage.trim()) {
-      const userMessage: ChatMessage = {
-        sender: user.role,
-        text: newMessage.trim(),
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, userMessage]);
-      setNewMessage('');
-      scrollToBottom(); // Always scroll when current user sends a message
-
-      // Simulate opponent response after a short delay
-      setTimeout(() => {
-        const opponentMessage: ChatMessage = {
-          sender: user.role === 'client' ? 'lawyer' : 'client',
-          text: `(Auto-reply from ${opponentName}): Received your message "${userMessage.text}"! Let me review the case summary and I'll get back to you shortly.`,
-          timestamp: new Date(),
-        };
-        setMessages((prev) => [...prev, opponentMessage]);
-
-        // Check scroll position AFTER adding the opponent's message
-        if (chatMessagesRef.current) {
-          const { scrollTop, scrollHeight, clientHeight } = chatMessagesRef.current;
-          // If not at bottom (more than 50px away), set new message flag
-          if (scrollHeight - scrollTop > clientHeight + 50) { 
-            setHasNewMessages(true);
-          } else {
-            // If already at bottom, scroll again to reveal new message and keep notification off
-            scrollToBottom();
-          }
-        }
-      }, 1500);
-    }
-  };
-
-  const getSenderIcon = (senderRole: UserRole) => {
-    if (senderRole === 'client') {
-      return <UserIcon className="w-4 h-4 text-blue-600" />;
-    }
-    return <BriefcaseIcon className="w-4 h-4 text-orange-600" />;
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 h-[calc(100vh-80px)]">
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 flex h-full overflow-hidden">
-        {/* Left Panel: Case Summary */}
-        <div className="w-1/3 border-r border-slate-200 p-6 overflow-y-auto bg-slate-50">
-          <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center">
-            <Gavel className="w-6 h-6 mr-3 text-slate-700" /> Case Summary {caseSummary.id ? `(${caseSummary.id})` : ''}
-          </h2>
-
-          <div className="mb-4">
-            <div className={`px-3 py-1.5 rounded-full border flex items-center font-bold text-xs ${urgencyBadge} mb-2`}>
-              <AlertTriangle className="w-3 h-3 mr-1.5" />
-              Urgency: {urgency.level}
+    <div className={`fixed bottom-0 right-8 w-96 h-[500px] shadow-2xl rounded-t-[2rem] border-x border-t flex flex-col z-[100] animate-in slide-in-from-bottom-10 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
+      
+      {/* Header */}
+      <div className={`p-4 border-b flex items-center justify-between rounded-t-[2rem] ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-100'}`}>
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-600'}`}>
+              {recipient.name.charAt(0)}
             </div>
-            <div className="px-3 py-1.5 rounded-full bg-blue-50 text-blue-800 border border-blue-100 text-xs font-medium flex items-center mb-2">
-              <BookOpen className="w-3 h-3 mr-1.5" />
-              Domain: {domain}
-            </div>
-            {location_context.detected_city && (
-              <div className="px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium flex items-center">
-                <MapPin className="w-3 h-3 mr-1.5" />
-                {location_context.detected_court_or_station || location_context.detected_city}
-              </div>
-            )}
+            <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white dark:border-slate-800 rounded-full"></div>
           </div>
-
-          <h3 className="text-sm font-bold text-slate-900 mb-2">Anonymized Brief:</h3>
-          <p className="text-slate-700 text-sm leading-relaxed mb-4 p-3 bg-white rounded-lg border border-slate-100">
-            "{anonymized_summary}"
-          </p>
-
-          <h3 className="text-sm font-bold text-slate-900 mb-2">Relevant Statutes & Tags:</h3>
-          <div className="space-y-2">
-            <div className="flex flex-wrap gap-2">
-              {relevant_sections.map((section, idx) => (
-                <span key={idx} className="px-2 py-1 bg-white border border-slate-200 rounded text-xs font-medium text-slate-700">
-                  {section}
-                </span>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {suggested_tags.map((tag, idx) => (
-                <span key={idx} className="flex items-center px-2 py-1 bg-white border border-slate-200 rounded-full text-xs text-slate-500">
-                  <Tag className="w-3 h-3 mr-1" />
-                  {tag}
-                </span>
-              ))}
-            </div>
+          <div>
+             <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{recipient.name}</h4>
+             <p className="text-[10px] text-green-500 font-bold uppercase tracking-wider">Online</p>
           </div>
         </div>
+        <button onClick={onClose} className={`p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
-        {/* Right Panel: Chat */}
-        <div className="w-2/3 flex flex-col">
-          <div className="flex justify-between items-center p-4 border-b border-slate-200 bg-slate-50">
-            <h2 className="text-xl font-bold text-slate-900">Chat with {opponentName}</h2>
-            <button
-              onClick={onEndChat}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-medium flex items-center transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              End Chat
-            </button>
-          </div>
-
-          <div ref={chatMessagesRef} className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50 relative">
-            {messages.length === 0 && (
-              <div className="text-center text-slate-500 text-sm py-10">
-                Start your conversation! Your case summary is on the left.
-              </div>
-            )}
-            {messages.map((msg, index) => (
-              <div
-                key={index}
-                className={`flex ${msg.sender === user.role ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[70%] p-3 rounded-xl shadow-sm ${
-                    msg.sender === user.role
-                      ? 'bg-blue-600 text-white rounded-br-none'
-                      : 'bg-slate-200 text-slate-800 rounded-bl-none'
-                  }`}
-                >
-                  <div className="flex items-center mb-1">
-                    <span className="font-semibold text-xs opacity-80 mr-2">
-                      {msg.sender === user.role ? user.name : opponentName}
-                    </span>
-                    {getSenderIcon(msg.sender)}
-                  </div>
-                  <p className="text-sm">{msg.text}</p>
-                  <span className={`block text-[10px] mt-1 ${msg.sender === user.role ? 'text-blue-200' : 'text-slate-500'} text-right`}>
-                    {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
+      {/* Messages Area */}
+      <div className={`flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
+        {messages.map((msg) => {
+          const isMe = msg.senderId === 'current_user';
+          return (
+            <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[80%] rounded-2xl p-3 ${
+                isMe 
+                  ? (isDark ? 'bg-blue-600 text-white rounded-br-none' : 'bg-slate-900 text-white rounded-br-none') 
+                  : (isDark ? 'bg-slate-800 text-slate-200 rounded-bl-none' : 'bg-slate-100 text-slate-800 rounded-bl-none')
+              }`}>
+                {msg.isAttachment ? (
+                   <div className="flex items-center gap-3 bg-white/10 p-2 rounded-lg">
+                      <FileText className="w-4 h-4" />
+                      <span className="text-xs underline">{msg.fileName}</span>
+                   </div>
+                ) : (
+                   <p className="text-sm leading-relaxed">{msg.text}</p>
+                )}
+                <div className={`text-[9px] mt-1 flex items-center justify-end gap-1 opacity-70 ${isMe ? 'text-blue-100' : 'text-slate-500'}`}>
+                   {msg.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                   {isMe && <Check className="w-3 h-3" />}
                 </div>
               </div>
-            ))}
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </div>
 
-            {hasNewMessages && (
-              <button
-                onClick={scrollToBottom}
-                className="absolute bottom-4 right-4 bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-full shadow-lg animate-bounce flex items-center text-sm font-medium transition-colors z-10"
-                aria-live="polite" // Announce changes to screen readers
-              >
-                <MessageSquareMore className="w-5 h-5 mr-2" />
-                New Messages
-              </button>
-            )}
-          </div>
-
-          <form onSubmit={handleSendMessage} className="p-4 border-t border-slate-200 bg-white flex items-center space-x-3">
-            <textarea
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              className="flex-1 p-3 border border-slate-200 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-transparent resize-none text-sm h-12 overflow-hidden bg-white text-slate-800"
-              placeholder="Type your message..."
-              rows={1}
-            />
-            <button
-              type="submit"
-              disabled={!newMessage.trim()}
-              className="p-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg transition-colors"
-              aria-label="Send message"
-            >
-              <Send className="w-5 h-5" />
+      {/* Input Area */}
+      <div className={`p-4 border-t ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-100'}`}>
+         <div className={`flex items-center gap-2 rounded-2xl border px-2 py-2 ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
+            <button className={`p-2 rounded-xl transition-colors ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-400'}`}>
+               <Paperclip className="w-5 h-5" />
             </button>
-          </form>
-        </div>
+            <input 
+              type="text" 
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={handleKeyPress}
+              placeholder="Type message..."
+              className={`flex-1 bg-transparent outline-none text-sm font-medium ${isDark ? 'text-white placeholder:text-slate-600' : 'text-slate-900 placeholder:text-slate-400'}`}
+            />
+            <button 
+              onClick={handleSend}
+              className={`p-2 rounded-xl transition-all ${inputText.trim() ? (isDark ? 'bg-blue-600 text-white' : 'bg-slate-900 text-white') : 'text-slate-300'}`}
+            >
+               <Send className="w-5 h-5" />
+            </button>
+         </div>
       </div>
     </div>
   );

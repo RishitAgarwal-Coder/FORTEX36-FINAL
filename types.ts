@@ -1,68 +1,104 @@
-export interface UrgencyLevel {
-  level: 'HIGH' | 'MEDIUM' | 'LOW';
-  color_code: 'RED' | 'YELLOW' | 'GREEN';
-  reason: string;
+
+export enum RiskLevel {
+  HIGH = 'High',
+  MEDIUM = 'Medium',
+  LOW = 'Low'
 }
 
-export interface LocationContext {
-  detected_city: string | null;
-  detected_court_or_station: string | null;
-  state: string | null;
+export enum IssueType {
+  POLICY_VIOLATION = 'Policy Violation',
+  LEGAL_RISK = 'Legal Risk',
+  AMBIGUITY = 'Ambiguity'
 }
 
-export interface AnalysisData {
-  id?: string; // Added optional id property
-  is_legal_issue: boolean;
-  domain: string;
-  urgency: UrgencyLevel;
-  location_context: LocationContext;
-  anonymized_summary: string;
-  relevant_sections: string[];
-  suggested_tags: string[];
+export interface FlaggedIssue {
+  clause_text: string;
+  risk_level: RiskLevel;
+  issue_type: IssueType;
+  explanation: string;
+  policy_reference?: string;
+  suggested_edit: string;
+  source_location: string;
 }
 
-export interface ApiResponse {
-  status: string;
-  data: AnalysisData;
+export interface IdentifiedClause {
+  title: string;
+  clause_text: string;
+  meaning: string;
+  category: string;
 }
 
-export interface Lawyer {
+export interface ContractSummary {
+  overview: string;
+  key_parties: string[];
+  effective_date?: string;
+  termination_clause_summary: string;
+  liability_summary: string;
+}
+
+export interface AnalysisResult {
+  summary: ContractSummary;
+  risks: FlaggedIssue[];
+  important_clauses: IdentifiedClause[];
+}
+
+export type PIIType = 'NAME' | 'DATE' | 'AMOUNT' | 'ADDRESS' | 'EMAIL' | 'PHONE' | 'IP' | 'CUSTOM';
+
+export interface PIIPlaceholder {
+  original: string;
+  mask: string;
+  type: PIIType;
+}
+
+export interface CustomPIIPattern {
   id: string;
-  name: string;
-  specialization: string;
-  experience: number;
-  location: string;
-  rating: number;
-  imageUrl: string;
-  available: boolean;
+  label: string;
+  pattern: string;
+  active: boolean;
 }
+
+export interface PIISettings {
+  enabledTypes: Record<PIIType, boolean>;
+  customPatterns: CustomPIIPattern[];
+}
+
+export interface CalendarEvent {
+  date: Date;
+  title: string;
+  type: 'HOLIDAY' | 'HEARING' | 'DEADLINE';
+  description?: string;
+  location?: string;
+}
+
+// --- NEW TYPES FOR CLIENT/LAWYER FEATURE ---
 
 export type UserRole = 'client' | 'lawyer';
 
-export interface User {
+export interface LawyerProfile {
+  id: string;
   name: string;
-  role: UserRole;
-  email: string;
-  specialization?: string; // Optional for lawyers
-  experience?: number; // Optional for lawyers
+  specialty: string; // e.g., 'Corporate Law', 'Criminal Defense'
+  experience: number; // years
+  rating: number; // 0-5
+  location: string;
+  imageUrl?: string;
+  availability: 'Available' | 'Busy';
 }
 
 export interface ChatMessage {
-  sender: UserRole;
+  id: string;
+  senderId: string;
+  senderName: string;
   text: string;
   timestamp: Date;
+  isAttachment?: boolean;
+  fileName?: string;
 }
 
-export type CaseOutcomeStatus = 'Resolved' | 'Ongoing' | 'Dismissed' | 'Closed';
-
-export interface PastCase {
+export interface CaseFile {
   id: string;
-  lawyerName: string;
-  data: AnalysisData;
-  outcome: {
-    status: CaseOutcomeStatus;
-    details: string;
-    color_code: 'GREEN' | 'BLUE' | 'RED' | 'GRAY';
-  };
-  connectedDate: string;
+  fileName: string;
+  uploadDate: Date;
+  status: 'Analyzed' | 'Pending' | 'Closed';
+  domain: string; // Derived from AI analysis
 }
